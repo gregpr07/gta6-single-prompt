@@ -205,6 +205,7 @@ const stats = {
   trafficVariantDetails: 0,
   trafficTaxiDetails: 0,
   trafficBusDetails: 0,
+  trafficMotorcycleDetails: 0,
   trafficAmbulanceDetails: 0,
   trafficFireTruckDetails: 0,
   landmarks: 0,
@@ -8777,15 +8778,17 @@ function placeTrafficVehicles() {
       kind:
         i === 11
           ? "bus"
-          : i === 16
-            ? "ambulance"
-            : i === 18
-              ? "firetruck"
-              : i % 7 === 0
-                ? "taxi"
-                : i % 5 === 0
-                  ? "van"
-                  : "car",
+          : i === 4 || i === 13
+            ? "motorcycle"
+            : i === 16
+              ? "ambulance"
+              : i === 18
+                ? "firetruck"
+                : i % 7 === 0
+                  ? "taxi"
+                  : i % 5 === 0
+                    ? "van"
+                    : "car",
     });
   }
   stats.traffic = trafficVehicles.length;
@@ -8793,12 +8796,13 @@ function placeTrafficVehicles() {
 
 function createTrafficVehicle({ x, z, heading, speed, color, kind = "car" }) {
   const isBus = kind === "bus";
+  const isMotorcycle = kind === "motorcycle";
   const isAmbulance = kind === "ambulance";
   const isFireTruck = kind === "firetruck";
   const body = new CANNON.Body({
-    mass: isBus ? 2400 : isFireTruck ? 2200 : isAmbulance ? 1350 : 900,
+    mass: isBus ? 2400 : isFireTruck ? 2200 : isAmbulance ? 1350 : isMotorcycle ? 420 : 900,
     material: vehicleMaterial,
-    linearDamping: isBus || isFireTruck ? 0.28 : 0.2,
+    linearDamping: isBus || isFireTruck ? 0.28 : isMotorcycle ? 0.18 : 0.2,
     angularDamping: 0.86,
   });
   body.addShape(
@@ -8808,9 +8812,11 @@ function createTrafficVehicle({ x, z, heading, speed, color, kind = "car" }) {
         ? new CANNON.Box(new CANNON.Vec3(1.42, 0.58, 3.05))
         : isAmbulance
           ? new CANNON.Box(new CANNON.Vec3(1.28, 0.52, 2.42))
-          : new CANNON.Box(new CANNON.Vec3(1.18, 0.42, 2.0)),
+          : isMotorcycle
+            ? new CANNON.Box(new CANNON.Vec3(0.42, 0.42, 1.32))
+            : new CANNON.Box(new CANNON.Vec3(1.18, 0.42, 2.0)),
   );
-  body.position.set(x, isBus ? 0.82 : isFireTruck ? 0.8 : isAmbulance ? 0.74 : 0.68, z);
+  body.position.set(x, isBus ? 0.82 : isFireTruck ? 0.8 : isAmbulance ? 0.74 : isMotorcycle ? 0.66 : 0.68, z);
   body.quaternion.setFromEuler(0, heading, 0);
   body.userData = { type: "trafficVehicle" };
   world.addBody(body);
@@ -8822,12 +8828,14 @@ function createTrafficVehicle({ x, z, heading, speed, color, kind = "car" }) {
         ? createFireTruckVisual()
         : kind === "ambulance"
           ? createAmbulanceVisual()
+          : kind === "motorcycle"
+            ? createMotorcycleVisual(color)
           : kind === "taxi"
             ? createTaxiVisual()
             : kind === "van"
               ? createVanVisual(color)
               : createCarVisual(color);
-  group.scale.setScalar(isBus || isAmbulance || isFireTruck ? 1 : range(0.86, 1.08));
+  group.scale.setScalar(isBus || isAmbulance || isFireTruck || isMotorcycle ? 1 : range(0.86, 1.08));
   scene.add(group);
 
   const unit = {
@@ -12366,6 +12374,232 @@ function createTaxiVisual() {
 
   stats.trafficTaxiDetails += 3;
   stats.trafficVariantDetails += 3;
+  return group;
+}
+
+function createMotorcycleVisual(color) {
+  const group = new THREE.Group();
+  group.userData.wheels = [];
+  group.userData.brakeLights = [];
+  group.userData.reverseLights = [];
+  group.userData.turnSignals = [];
+  group.userData.turnSignalGlows = [];
+  group.userData.headlights = [];
+  group.userData.headlightBeams = [];
+  group.userData.interiorDetails = [];
+  group.userData.dashboardGauges = [];
+  group.userData.wheelTrim = [];
+  group.userData.wheelMotionBlurs = [];
+  group.userData.exhaustPoints = [];
+  group.userData.damageMarks = [];
+  group.userData.damageExtras = [];
+  group.userData.airbags = [];
+  group.userData.fluidLeaks = [];
+  group.userData.crashDebris = [];
+  group.userData.crashWarnings = [];
+  group.userData.engineFires = [];
+  group.userData.doors = [];
+  group.userData.licensePlates = [];
+  group.userData.windshieldWipers = [];
+
+  const detail = (amount = 1) => {
+    stats.trafficMotorcycleDetails += amount;
+    stats.trafficVariantDetails += amount;
+  };
+
+  const paintMaterial = new THREE.MeshStandardMaterial({ color, roughness: 0.36, metalness: 0.18 });
+  const trimMaterial = new THREE.MeshStandardMaterial({ color: 0x111719, roughness: 0.52, metalness: 0.18 });
+  const tireMaterial = new THREE.MeshStandardMaterial({ color: 0x090b0c, roughness: 0.84 });
+  const chromeMaterial = new THREE.MeshStandardMaterial({ color: 0xc7cfce, roughness: 0.24, metalness: 0.58 });
+  const riderMaterial = new THREE.MeshStandardMaterial({ color: 0x283134, roughness: 0.72 });
+  const helmetMaterial = new THREE.MeshStandardMaterial({ color: 0x202b55, roughness: 0.34, metalness: 0.18 });
+  const visorMaterial = new THREE.MeshStandardMaterial({ color: 0x6da8b3, roughness: 0.16, transparent: true, opacity: 0.68 });
+
+  for (const z of [-1.08, 1.08]) {
+    const assembly = new THREE.Group();
+    assembly.position.set(0, -0.33, z);
+    assembly.userData.isFrontWheel = z > 0;
+    group.add(assembly);
+    group.userData.wheels.push(assembly);
+
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.075, 10, 28), tireMaterial);
+    tire.rotation.y = Math.PI / 2;
+    tire.castShadow = true;
+    assembly.add(tire);
+
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 14), chromeMaterial);
+    hub.rotation.z = Math.PI / 2;
+    hub.castShadow = true;
+    assembly.add(hub);
+    group.userData.wheelTrim.push(hub);
+
+    for (let i = 0; i < 6; i += 1) {
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.44), chromeMaterial);
+      spoke.rotation.y = Math.PI / 2;
+      spoke.rotation.z = (i / 6) * Math.PI;
+      assembly.add(spoke);
+      group.userData.wheelTrim.push(spoke);
+    }
+
+    const blur = new THREE.Mesh(
+      new THREE.TorusGeometry(0.31, 0.014, 6, 30),
+      new THREE.MeshBasicMaterial({ color: 0xdfe8e4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    blur.rotation.y = Math.PI / 2;
+    blur.visible = false;
+    assembly.add(blur);
+    group.userData.wheelMotionBlurs.push(blur);
+    stats.wheelTrimDetails += 7;
+    detail(5);
+  }
+
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 1.72), trimMaterial);
+  frame.position.set(0, 0.08, 0);
+  frame.castShadow = true;
+  group.add(frame);
+
+  const tank = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.58, 8, 12), paintMaterial);
+  tank.position.set(0, 0.34, 0.38);
+  tank.rotation.x = Math.PI / 2;
+  tank.castShadow = true;
+  group.add(tank);
+
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.16, 0.82), trimMaterial);
+  seat.position.set(0, 0.42, -0.42);
+  seat.castShadow = true;
+  group.add(seat);
+
+  for (const side of [-1, 1]) {
+    const fork = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.82, 0.055), chromeMaterial);
+    fork.position.set(side * 0.13, 0.08, 0.93);
+    fork.rotation.x = -0.22;
+    fork.castShadow = true;
+    group.add(fork);
+
+    const rearStay = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.62, 0.055), chromeMaterial);
+    rearStay.position.set(side * 0.16, 0.02, -0.78);
+    rearStay.rotation.x = 0.42;
+    rearStay.castShadow = true;
+    group.add(rearStay);
+    detail(2);
+  }
+
+  const handlebar = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.065, 0.065), chromeMaterial);
+  handlebar.position.set(0, 0.76, 0.92);
+  handlebar.castShadow = true;
+  group.add(handlebar);
+  const dashboard = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.16), trimMaterial);
+  dashboard.position.set(0, 0.68, 0.72);
+  group.add(dashboard);
+
+  for (const side of [-1, 1]) {
+    const mirrorStem = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.34, 0.035), chromeMaterial);
+    mirrorStem.position.set(side * 0.42, 0.92, 0.8);
+    mirrorStem.rotation.z = side * 0.35;
+    group.add(mirrorStem);
+    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.035), visorMaterial);
+    mirror.position.set(side * 0.56, 1.04, 0.78);
+    group.add(mirror);
+    detail(2);
+  }
+
+  const riderTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.68, 10), riderMaterial);
+  riderTorso.position.set(0, 0.83, -0.08);
+  riderTorso.rotation.x = -0.36;
+  riderTorso.castShadow = true;
+  group.add(riderTorso);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 10), helmetMaterial);
+  helmet.position.set(0, 1.23, 0.18);
+  helmet.castShadow = true;
+  group.add(helmet);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.095, 0.035), visorMaterial);
+  visor.position.set(0, 1.22, 0.37);
+  group.add(visor);
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.7), riderMaterial);
+    arm.position.set(side * 0.26, 0.88, 0.38);
+    arm.rotation.x = -0.62;
+    arm.rotation.z = side * 0.18;
+    arm.castShadow = true;
+    group.add(arm);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.72), riderMaterial);
+    leg.position.set(side * 0.23, 0.34, -0.34);
+    leg.rotation.x = 0.78;
+    leg.rotation.z = side * 0.18;
+    leg.castShadow = true;
+    group.add(leg);
+    detail(2);
+  }
+  detail(5);
+
+  const headlightMaterial = new THREE.MeshStandardMaterial({ color: 0xffe3a1, emissive: 0x6d4a16, roughness: 0.2 });
+  const headlight = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), headlightMaterial);
+  headlight.position.set(0, 0.48, 1.24);
+  group.add(headlight);
+  group.userData.headlights.push(headlight);
+  const beam = new THREE.Mesh(
+    new THREE.CircleGeometry(0.58, 28),
+    new THREE.MeshBasicMaterial({ color: 0xffefc8, transparent: true, opacity: 0.16, depthWrite: false }),
+  );
+  beam.position.set(0, -0.41, 3.25);
+  beam.rotation.x = -Math.PI / 2;
+  beam.scale.set(0.42, 2.55, 1);
+  beam.visible = false;
+  group.add(beam);
+  group.userData.headlightBeams.push(beam);
+  stats.headlightDetails += 2;
+  detail(2);
+
+  const tailMaterial = new THREE.MeshStandardMaterial({ color: 0xff2b21, emissive: 0x7a0906, roughness: 0.22 });
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.07), tailMaterial);
+  tail.position.set(0, 0.28, -1.38);
+  group.add(tail);
+  group.userData.brakeLights.push(tail);
+
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.16), createLicensePlateMaterial(nextLicensePlateText()));
+  plate.position.set(0, 0.18, -1.45);
+  plate.rotation.y = Math.PI;
+  group.add(plate);
+  group.userData.licensePlates.push(plate);
+  stats.licensePlateDetails += 1;
+  detail(2);
+
+  const signalMaterial = new THREE.MeshStandardMaterial({ color: 0xffae32, emissive: 0x2a1200, roughness: 0.24 });
+  const signalGlowMaterial = new THREE.MeshBasicMaterial({
+    color: 0xffb13a,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  for (const z of [-1.25, 1.2]) {
+    for (const side of [-1, 1]) {
+      const signal = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 7), signalMaterial.clone());
+      signal.position.set(side * 0.36, 0.34, z);
+      signal.userData.side = side < 0 ? "left" : "right";
+      group.add(signal);
+      group.userData.turnSignals.push(signal);
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.16, 16), signalGlowMaterial.clone());
+      glow.position.set(side * 0.39, 0.34, z + Math.sign(z) * 0.04);
+      glow.userData.side = signal.userData.side;
+      glow.visible = false;
+      group.add(glow);
+      group.userData.turnSignalGlows.push(glow);
+      stats.vehicleSignalDetails += 2;
+      detail(2);
+    }
+  }
+
+  const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.86, 10), chromeMaterial);
+  exhaust.position.set(0.32, 0.0, -0.72);
+  exhaust.rotation.x = Math.PI / 2;
+  exhaust.castShadow = true;
+  group.add(exhaust);
+  group.userData.exhaustPoints.push(new THREE.Vector3(0.34, -0.02, -1.24));
+  stats.exhaustDetails += 1;
+  detail(4);
+
+  stats.vehicleDetails += 12;
   return group;
 }
 
@@ -17568,6 +17802,8 @@ function exposeTestHooks() {
         trafficVariantDetails: stats.trafficVariantDetails,
         trafficTaxiDetails: stats.trafficTaxiDetails,
         trafficBusDetails: stats.trafficBusDetails,
+        trafficMotorcycleDetails: stats.trafficMotorcycleDetails,
+        trafficMotorcycles: trafficVehicles.filter((unit) => unit.kind === "motorcycle").length,
         trafficAmbulanceDetails: stats.trafficAmbulanceDetails,
         trafficFireTruckDetails: stats.trafficFireTruckDetails,
         trafficTurnSignalsActive: trafficVehicles.filter((unit) => unit.signalSide && unit.signalTimer > 0).length,
@@ -19924,6 +20160,62 @@ function exposeTestHooks() {
       return {
         trafficTaxiDetails: stats.trafficTaxiDetails,
         trafficVariantDetails: stats.trafficVariantDetails,
+        stagedTrafficKind: unit.kind,
+        routeChevronsVisible: routeGuide.chevrons.filter((chevron) => chevron.visible).length,
+      };
+    },
+    focusMotorcycleTraffic() {
+      const unit = trafficVehicles.find((candidate) => candidate.kind === "motorcycle");
+      if (!unit) throw new Error("no motorcycle traffic vehicle available");
+      setMode("car");
+      race.active = false;
+      delivery.active = false;
+      storyMission.active = false;
+      race.ring.visible = false;
+      race.arrow.visible = false;
+      race.beam.visible = false;
+      race.prop.visible = false;
+      delivery.ring.visible = false;
+      delivery.arrow.visible = false;
+      delivery.beam.visible = false;
+      delivery.prop.visible = false;
+      storyMission.ring.visible = false;
+      storyMission.arrow.visible = false;
+      storyMission.beam.visible = false;
+      storyMission.prop.visible = false;
+      worldClockMinutes = 21 * 60 + 40;
+      updateTimeOfDay(0);
+      unit.body.position.set(-2.45, 0.68, -55);
+      unit.heading = 0.05;
+      unit.speed = Math.max(unit.speed, 14);
+      unit.pause = 0;
+      unit.braking = false;
+      unit.signalSide = "right";
+      unit.signalTimer = 2.4;
+      unit.body.quaternion.setFromEuler(0, unit.heading, 0);
+      updateTraffic(0.016);
+      syncVisuals();
+      updateVehicleLights(unit);
+      car.body.position.set(-8.8, 0.72, -61.5);
+      car.body.velocity.set(0, 0, 0);
+      carHeading = 0.34;
+      carSpeed = 0;
+      uiState.mission = "Traffic: motorcycle rider";
+      systemEl.textContent = "Motorcycle traffic with rider, headlight beam, mirrors, exhaust, and spinning wheels visible";
+      updateRouteGuide();
+      cameraOverride = {
+        position: new THREE.Vector3(-8.2, 2.35, -62.5),
+        lookAt: new THREE.Vector3(-2.35, 0.68, -52.8),
+      };
+      updateCamera(0.5);
+      updateHud();
+      return {
+        trafficMotorcycles: trafficVehicles.filter((candidate) => candidate.kind === "motorcycle").length,
+        trafficMotorcycleDetails: stats.trafficMotorcycleDetails,
+        trafficVariantDetails: stats.trafficVariantDetails,
+        motorcycleHeadlightBeamsVisible: unit.group.userData.headlightBeams.filter((beam) => beam.visible).length,
+        motorcycleWheelMotionBlurs: unit.group.userData.wheelMotionBlurs.filter((blur) => blur.visible).length,
+        motorcycleTurnSignals: unit.group.userData.turnSignals.length,
         stagedTrafficKind: unit.kind,
         routeChevronsVisible: routeGuide.chevrons.filter((chevron) => chevron.visible).length,
       };

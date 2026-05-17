@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Open City Sandbox</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+          "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+    <canvas id="hydrant-effect" aria-hidden="true"></canvas>
+    <div id="hydrant-effect-plume" aria-hidden="true"></div>
+    <section class="hud" aria-label="game status">
+      <div class="hud-title">
+        <span>Open City</span>
+        <span id="wanted-stars" aria-label="wanted level stars">-----</span>
+      </div>
+      <div class="hud-row">
+        <span class="label">Cash</span>
+        <span id="cash">$250</span>
+      </div>
+      <div class="hud-row">
+        <span class="label">Wanted</span>
+        <span id="wanted">0</span>
+      </div>
+      <div class="hud-row">
+        <span class="label">Vehicle</span>
+        <span id="vehicle">Car</span>
+      </div>
+      <div class="hud-row">
+        <span class="label">Speed</span>
+        <span id="speed">0 mph</span>
+      </div>
+      <div class="hud-row">
+        <span class="label">Ammo</span>
+        <span id="ammo">18 / 36</span>
+      </div>
+      <div class="hud-row">
+        <span class="label">Time</span>
+        <span id="clock">18:00</span>
+      </div>
+      <div class="hud-row">
+        <span class="label">Weather</span>
+        <span id="weather">Clear</span>
+      </div>
+      <div class="meter">
+        <div class="meter-label">
+          <span>Health</span>
+          <span id="health-value">100%</span>
+        </div>
+        <div class="meter-track"><div id="health-fill" class="meter-fill health-fill"></div></div>
+      </div>
+      <div class="meter">
+        <div class="meter-label">
+          <span>Nitro</span>
+          <span id="nitro-value">100%</span>
+        </div>
+        <div class="meter-track"><div id="nitro-fill" class="meter-fill nitro-fill"></div></div>
+      </div>
+      <div class="meter">
+        <div class="meter-label">
+          <span>Fuel</span>
+          <span id="fuel-value">86%</span>
+        </div>
+        <div class="meter-track"><div id="fuel-fill" class="meter-fill fuel-fill"></div></div>
+      </div>
+      <div class="mission" id="mission">No active mission</div>
+      <canvas id="radar" width="160" height="160" aria-label="radar"></canvas>
+    </section>
+    <div id="wanted-vignette" class="wanted-vignette" aria-hidden="true"></div>
+    <div class="reticle" aria-hidden="true"></div>
+    <section id="story-briefing" class="story-briefing" aria-label="story briefing" hidden>
+      <div class="briefing-meta">
+        <span id="briefing-speaker">Contact</span>
+        <span id="briefing-phase">Mission</span>
+      </div>
+      <div id="briefing-title" class="briefing-title">First Heat</div>
+      <div id="briefing-body" class="briefing-body">Meet the contact.</div>
+    </section>
+    <section class="corner-panel" aria-label="system status">
+      <div id="system">Loading city</div>
+    </section>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

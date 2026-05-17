@@ -214,6 +214,9 @@ def main() -> int:
                 shot_focus_state = page.evaluate("window.__OPEN_CITY_TEST__.focusTrafficStop()") or {}
             elif shot_mode == "taxi":
                 shot_focus_state = page.evaluate("window.__OPEN_CITY_TEST__.focusTaxiTraffic()") or {}
+            elif shot_mode == "motorcycle":
+                shot_focus_state = page.evaluate("window.__OPEN_CITY_TEST__.focusMotorcycleTraffic()") or {}
+                shot_wait_ms = 120
             elif shot_mode == "bus":
                 shot_focus_state = page.evaluate("window.__OPEN_CITY_TEST__.focusBusTraffic()") or {}
             elif shot_mode == "transit":
@@ -797,6 +800,21 @@ def main() -> int:
                     raise RuntimeError("taxi shot mode did not stage a taxi variant")
                 if shot_state.get("routeChevronsVisible", 0) != 0:
                     raise RuntimeError("taxi shot mode left objective chevrons visible")
+            if shot_mode == "motorcycle":
+                if shot_state.get("trafficMotorcycles", 0) < 2:
+                    raise RuntimeError("motorcycle shot mode did not expose motorcycle traffic")
+                if shot_state.get("trafficMotorcycleDetails", 0) < 55:
+                    raise RuntimeError("motorcycle shot mode did not expose enough motorcycle detail")
+                if shot_state.get("motorcycleHeadlightBeamsVisible", 0) < 1:
+                    raise RuntimeError("motorcycle shot mode did not show headlight beam")
+                if shot_state.get("motorcycleWheelMotionBlurs", 0) < 2:
+                    raise RuntimeError("motorcycle shot mode did not show spinning wheels")
+                if shot_state.get("motorcycleTurnSignals", 0) < 4:
+                    raise RuntimeError("motorcycle shot mode did not expose turn signals")
+                if shot_state.get("stagedTrafficKind") != "motorcycle":
+                    raise RuntimeError("motorcycle shot mode did not stage a motorcycle variant")
+                if shot_state.get("routeChevronsVisible", 0) != 0:
+                    raise RuntimeError("motorcycle shot mode left objective chevrons visible")
             if shot_mode == "bus":
                 if shot_state.get("trafficBusDetails", 0) < 35:
                     raise RuntimeError("bus shot mode did not expose bus route detail")
@@ -1117,6 +1135,11 @@ def main() -> int:
                 "trafficVariantDetails": (shot_state or state).get("trafficVariantDetails"),
                 "trafficTaxiDetails": (shot_state or state).get("trafficTaxiDetails"),
                 "trafficBusDetails": (shot_state or state).get("trafficBusDetails"),
+                "trafficMotorcycleDetails": (shot_state or state).get("trafficMotorcycleDetails"),
+                "trafficMotorcycles": (shot_state or state).get("trafficMotorcycles"),
+                "motorcycleHeadlightBeamsVisible": (shot_state or state).get("motorcycleHeadlightBeamsVisible"),
+                "motorcycleWheelMotionBlurs": (shot_state or state).get("motorcycleWheelMotionBlurs"),
+                "motorcycleTurnSignals": (shot_state or state).get("motorcycleTurnSignals"),
                 "trafficAmbulanceDetails": (shot_state or state).get("trafficAmbulanceDetails"),
                 "trafficFireTruckDetails": (shot_state or state).get("trafficFireTruckDetails"),
                 "trafficTurnSignalsActive": (shot_state or state).get("trafficTurnSignalsActive"),
